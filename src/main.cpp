@@ -7,6 +7,11 @@
 #include <stdio.h>
 #include <GLFW/glfw3.h>
 
+#include "main_window.h"
+
+namespace ImGuiNode = ax::NodeEditor;
+
+
 static void glfw_error_callback(int error, const char* description)
 {
     fprintf(stderr, "GLFW Error %d: %s\n", error, description);
@@ -22,6 +27,7 @@ int main()
     const char* glsl_version = nullptr;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
     // Create window with graphics context
     float main_scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor()); // Valid on GLFW 3.3+ only
@@ -37,6 +43,12 @@ int main()
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
+
+    // ImGui Node Editor context
+    auto imgui_node_context = ImGuiNode::CreateEditor();
+    ImGuiNode::SetCurrentEditor(imgui_node_context);
+    ImGuiNode::GetStyle().Colors[ImGuiNode::StyleColor_Bg] = ImColor(245, 228, 186, 200);
+    ImGuiNode::GetStyle().Colors[ImGuiNode::StyleColor_Grid] = ImColor(120, 120, 120, 50);
 
     // Setup Dear ImGui style
     ImGuiStyle& style = ImGui::GetStyle();
@@ -73,6 +85,7 @@ int main()
         ImGui::NewFrame();
 
         /* My practice code */
+        ShowLearnImGuiFrame();
 
         // Rendering
         ImGui::Render();
@@ -90,6 +103,7 @@ int main()
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
+    ImGuiNode::DestroyEditor(imgui_node_context);
 
     glfwDestroyWindow(window);
     glfwTerminate();
