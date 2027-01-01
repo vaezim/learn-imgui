@@ -31,20 +31,46 @@ void MainWindow::ShowLeftPanel() {
     constexpr ImGuiChildFlags flags = ImGuiChildFlags_Borders;
     ImGui::BeginChild("LeftPanel", ImVec2(400, 0), flags);
     {
-        // Popup menu
-        if (ImGui::BeginPopupContextWindow("PopupContext")) {
-            if (ImGui::MenuItem("Add Container...")) {
+        // Containers header
+        bool containerHeaderOpen = ImGui::CollapsingHeader(
+            "Containers", ImGuiTreeNodeFlags_DefaultOpen);
+
+        // Popup context
+        if (ImGui::BeginPopupContextItem("PopupContext")) {
+            if (ImGui::MenuItem("Add container...")) {
                 AddContainer();
+            }
+            if (ImGui::MenuItem("Clear")) {
+                m_containers.clear();
             }
             ImGui::EndPopup();
         }
 
-        // Containers header
-        if (ImGui::CollapsingHeader("Containers",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
-            for (const auto &container : m_containers) {
+        // Containers
+        if (containerHeaderOpen) {
+            for (auto &container : m_containers) {
                 if (ImGui::TreeNodeEx(container.name.c_str(),
                                       ImGuiTreeNodeFlags_DefaultOpen)) {
+
+                    // Popup context
+                    if (ImGui::BeginPopupContextItem("PopupContext")) {
+                        if (ImGui::MenuItem("Add node...")) {
+                            AddNode(container.id);
+                        }
+                        if (ImGui::MenuItem("Clear")) {
+                            container.nodes.clear();
+                        }
+                        ImGui::EndPopup();
+                    }
+
+                    // Nodes
+                    for (const auto &nodeId : container.nodes) {
+                        ImGui::TreeNodeEx(
+                            std::to_string(nodeId).c_str(),
+                            ImGuiTreeNodeFlags_Leaf |
+                                ImGuiTreeNodeFlags_NoTreePushOnOpen);
+                    }
+
                     ImGui::TreePop();
                 }
             }
@@ -60,8 +86,6 @@ void MainWindow::ShowRightPanel() {
         ImGuiNode::Begin("ImGuiNode");
         {
             // Group containers
-            ImGuiNode::PushStyleColor(ImGuiNode::StyleColor_GroupBg,
-                                      ImColor(0, 0, 100, 50));
             for (const auto &container : m_containers) {
                 if (container.isFirstFrame) {
                     ImGuiNode::SetNodePosition(container.id, container.pos);
@@ -75,7 +99,18 @@ void MainWindow::ShowRightPanel() {
                 }
                 ImGuiNode::EndNode();
             }
-            ImGuiNode::PopStyleColor();
+
+            // Nodes
+            for (const auto &container : m_containers) {
+                for (const auto &nodeId : container.nodes) {
+                    ImGuiNode::BeginNode(nodeId);
+                    {
+                        ImGui::TextColored(ImColor(1.f, 1.f, 1.f), "Node %d",
+                                           nodeId);
+                    }
+                    ImGuiNode::EndNode();
+                }
+            }
         }
         ImGuiNode::End();
     }
@@ -89,6 +124,13 @@ void MainWindow::AddContainer() {
                               ImVec2(randomFloat(0, MAX_CANVAS_SIZE),
                                      randomFloat(0, MAX_CANVAS_SIZE)));
 }
+
+void MainWindow::AddNode(int groupId) {
+    int nodeIdx = m_containers[groupId - 1].nodes.size();
+    m_containers[groupId - 1].nodes.emplace_back(MakeNodeId(groupId, nodeIdx));
+}
+
+int MakeNodeId(int groupId, int nodeIdx) { return (groupId << 10) + nodeIdx; }
 
 float randomFloat(float min, float max) {
     static std::random_device rd;

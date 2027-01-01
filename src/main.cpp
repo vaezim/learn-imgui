@@ -46,6 +46,13 @@ int main() {
     io.ConfigFlags |=
         ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
 
+    // Setup Dear ImGui style
+    ImGuiStyle &style = ImGui::GetStyle();
+    ImGui::StyleColorsLight();
+    style.FontSizeBase = 16.0f;
+    style.FrameRounding = 3.0f;
+    style.GrabRounding = 3.0f;
+
     // ImGui Node Editor context
     auto imgui_node_context = ImGuiNode::CreateEditor();
     ImGuiNode::SetCurrentEditor(imgui_node_context);
@@ -53,13 +60,8 @@ int main() {
         ImColor(245, 228, 186, 200);
     ImGuiNode::GetStyle().Colors[ImGuiNode::StyleColor_Grid] =
         ImColor(120, 120, 120, 50);
-
-    // Setup Dear ImGui style
-    ImGuiStyle &style = ImGui::GetStyle();
-    ImGui::StyleColorsLight();
-    style.FontSizeBase = 16.0f;
-    style.FrameRounding = 3.0f;
-    style.GrabRounding = 3.0f;
+    ImGuiNode::GetStyle().Colors[ImGuiNode::StyleColor_GroupBg] =
+        ImColor(0, 0, 100, 50);
 
     // Setup scaling
     style.ScaleAllSizes(

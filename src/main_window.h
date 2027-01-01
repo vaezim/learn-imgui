@@ -21,6 +21,7 @@ private:
     void ShowRightPanel();
 
     void AddContainer();
+    void AddNode(int groupId);
 
     std::vector<Container> m_containers;
 };
@@ -34,10 +35,11 @@ struct Container {
     int id;
     ImVec2 pos;
     std::string name;
-    std::vector<int> childNodes;
+    std::vector<int> nodes;
     mutable bool isFirstFrame = true;
 };
 
 /*************************************************************************/
 
 float randomFloat(float min, float max);
+int MakeNodeId(int groupId, int nodeIdx);
