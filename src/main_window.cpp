@@ -48,7 +48,7 @@ void MainWindow::ShowLeftPanel() {
 
         // Containers
         if (containerHeaderOpen) {
-            for (auto &container : m_containers) {
+            for (auto &[_, container] : m_containers) {
                 if (ImGui::TreeNodeEx(container.name.c_str(),
                                       ImGuiTreeNodeFlags_DefaultOpen)) {
 
@@ -64,9 +64,9 @@ void MainWindow::ShowLeftPanel() {
                     }
 
                     // Nodes
-                    for (const auto &nodeId : container.nodes) {
+                    for (const auto &[_, node] : container.nodes) {
                         ImGui::TreeNodeEx(
-                            std::to_string(nodeId).c_str(),
+                            node.name.c_str(),
                             ImGuiTreeNodeFlags_Leaf |
                                 ImGuiTreeNodeFlags_NoTreePushOnOpen);
                     }
@@ -86,7 +86,7 @@ void MainWindow::ShowRightPanel() {
         ImGuiNode::Begin("ImGuiNode");
         {
             // Group containers
-            for (const auto &container : m_containers) {
+            for (const auto &[_, container] : m_containers) {
                 if (container.isFirstFrame) {
                     ImGuiNode::SetNodePosition(container.id, container.pos);
                     container.isFirstFrame = false;
@@ -101,14 +101,19 @@ void MainWindow::ShowRightPanel() {
             }
 
             // Nodes
-            for (const auto &container : m_containers) {
-                for (const auto &nodeId : container.nodes) {
-                    ImGuiNode::BeginNode(nodeId);
+            for (auto &[_, container] : m_containers) {
+                for (auto &[_, node] : container.nodes) {
+                    ImGuiNode::BeginNode(node.id);
                     {
-                        ImGui::TextColored(ImColor(1.f, 1.f, 1.f), "Node %d",
-                                           nodeId);
+                        ImGui::TextColored(ImColor(1.f, 1.f, 1.f), "%s",
+                                           node.name.c_str());
                     }
                     ImGuiNode::EndNode();
+                    if (node.needsPositioning) {
+                        node.size = ImGuiNode::GetNodeSize(node.id);
+                        node.Reposition();
+                        node.needsPositioning = false;
+                    }
                 }
             }
         }
@@ -119,20 +124,31 @@ void MainWindow::ShowRightPanel() {
 
 void MainWindow::AddContainer() {
     int id = m_containers.size() + 1;
-    std::string name = std::string("Container ") + std::to_string(id);
-    m_containers.emplace_back(id, name,
-                              ImVec2(randomFloat(0, MAX_CANVAS_SIZE),
-                                     randomFloat(0, MAX_CANVAS_SIZE)));
+    m_containers.emplace(std::make_pair(
+        id, Container(id, ImVec2(RandomFloat(0, MAX_CANVAS_SIZE),
+                                 RandomFloat(0, MAX_CANVAS_SIZE)))));
 }
 
 void MainWindow::AddNode(int groupId) {
-    int nodeIdx = m_containers[groupId - 1].nodes.size();
-    m_containers[groupId - 1].nodes.emplace_back(MakeNodeId(groupId, nodeIdx));
+    int id = MakeNodeId(groupId, m_containers.at(groupId).nodes.size());
+    m_containers.at(groupId).nodes.emplace(
+        std::make_pair(id, Node(id, groupId)));
+}
+
+void Node::Reposition() {
+    ImVec2 groupPos = ImGuiNode::GetNodePosition(groupId);
+    ImVec2 groupSize = ImGuiNode::GetNodeSize(groupId);
+    float minX = groupPos.x + GROUP_NODE_PADDING;
+    float maxX = groupPos.x + groupSize.x - size.x - GROUP_NODE_PADDING;
+    float minY = groupPos.y + GROUP_NODE_PADDING;
+    float maxY = groupPos.y + groupSize.y - size.y - GROUP_NODE_PADDING;
+    pos = ImVec2(RandomFloat(minX, maxX), RandomFloat(minY, maxY));
+    ImGuiNode::SetNodePosition(id, pos);
 }
 
 int MakeNodeId(int groupId, int nodeIdx) { return (groupId << 10) + nodeIdx; }
 
-float randomFloat(float min, float max) {
+float RandomFloat(float min, float max) {
     static std::random_device rd;
     static std::mt19937 gen(rd());
     std::uniform_real_distribution<float> dist(min, max);

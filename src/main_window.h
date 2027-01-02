@@ -1,15 +1,17 @@
 #include <imgui.h>
+#include <map>
 #include <string>
-#include <vector>
 
 constexpr float CONTAINER_WIDTH = 500.f;
 constexpr float CONTAINER_HEIGHT = 500.f;
 constexpr float MAX_CANVAS_SIZE = 3000.f;
+constexpr float GROUP_NODE_PADDING = 10.f;
 
 ///////////////////////////////////////////////////////////////////////////
 void ShowLearnImGuiFrame();
 ///////////////////////////////////////////////////////////////////////////
 
+struct Node;
 struct Container;
 
 class MainWindow {
@@ -23,23 +25,39 @@ private:
     void AddContainer();
     void AddNode(int groupId);
 
-    std::vector<Container> m_containers;
+    std::map<int, Container> m_containers;
 };
 
 /*************************************************************************/
 
+struct Node {
+    Node(int _id, int _groupId) : id(_id), groupId(_groupId) {
+        name = std::string("Node ") + std::to_string(id);
+    }
+
+    void Reposition();
+
+    int id;
+    int groupId;
+    ImVec2 pos;
+    ImVec2 size;
+    std::string name;
+    mutable bool needsPositioning = true;
+};
+
 struct Container {
-    Container(int _id, std::string _name, ImVec2 _pos)
-        : id(_id), name(_name), pos(_pos) {}
+    Container(int _id, ImVec2 _pos) : id(_id), pos(_pos) {
+        name = std::string("Container ") + std::to_string(id);
+    }
 
     int id;
     ImVec2 pos;
     std::string name;
-    std::vector<int> nodes;
+    std::map<int, Node> nodes;
     mutable bool isFirstFrame = true;
 };
 
 /*************************************************************************/
 
-float randomFloat(float min, float max);
+float RandomFloat(float min, float max);
 int MakeNodeId(int groupId, int nodeIdx);
